@@ -6,6 +6,10 @@
 use nsh_base::theme;
 use nsh_core::prelude::*;
 use serde::{Deserialize, Serialize};
+use std::sync::{Arc, Mutex};
+use tokio::sync::mpsc;
+use tokio_tungstenite::{connect_async, tungstenite::Message};
+use futures_util::stream::StreamExt;
 
 /// What the nshm exports to TSX, imported from `clash-verge-native`.
 #[native_module("clash-verge-native")]
@@ -13,7 +17,8 @@ fn native(registry: &mut Registry) {
     registry
         .register::<SettingsButton>()
         .module::<VergeConfig>()
-        .class::<ConfigStore>();
+        .class::<ConfigStore>()
+        .class::<LogStream>();
 }
 
 // ============================================================================
