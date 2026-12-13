@@ -1,6 +1,6 @@
 import { signal, Text, View } from "nsh";
 
-// Mock data for PoC - will be replaced with real Clash API calls
+// Mock data for PoC
 const mockRules = [
   { type: "DOMAIN-SUFFIX", payload: "google.com", proxy: "Proxy" },
   { type: "DOMAIN-SUFFIX", payload: "github.com", proxy: "Proxy" },
@@ -12,18 +12,17 @@ const mockRules = [
   { type: "MATCH", payload: "", proxy: "Proxy" },
 ];
 
-// Color mapping for proxy names
 const COLORS = [
-  "rgb(59, 130, 246)",   // blue
-  "rgb(139, 92, 246)",   // purple
-  "rgb(14, 165, 233)",   // sky
-  "rgb(234, 179, 8)",    // yellow
-  "rgb(34, 197, 94)",    // green
+  "rgb(25, 118, 210)",    // primary (blue)
+  "rgb(156, 39, 176)",    // secondary (purple)
+  "rgb(3, 169, 244)",     // info (cyan)
+  "rgb(237, 108, 2)",     // warning (orange)
+  "rgb(46, 125, 50)",     // success (green)
 ];
 
 function parseColor(text: string): string {
-  if (text === "REJECT" || text === "REJECT-DROP") return "rgb(239, 68, 68)";
-  if (text === "DIRECT") return "rgb(17, 24, 39)";
+  if (text === "REJECT" || text === "REJECT-DROP") return "rgb(211, 47, 47)"; // error red
+  if (text === "DIRECT") return "rgb(33, 33, 33)"; // text primary
   
   let sum = 0;
   for (let i = 0; i < text.length; i++) {
@@ -40,20 +39,22 @@ function RuleItem(props: { rule: any; lineNo: number }) {
       style={{
         flexDirection: "row",
         paddingHorizontal: 16,
-        paddingVertical: 8,
+        paddingVertical: 4,
         borderBottomWidth: 1,
-        borderBottomColor: "rgb(229, 231, 235)",
-        minHeight: 50,
+        borderBottomColor: "rgb(224, 224, 224)", // var(--divider-color) in light mode
+        height: 40,
+        alignItems: "center",
       }}
     >
       {/* Line number */}
       <Text
         style={{
-          color: "rgb(107, 114, 128)",
+          color: "rgba(0, 0, 0, 0.6)", // text.secondary
           fontSize: 14,
-          minWidth: 40,
-          textAlign: "center",
+          minWidth: 30,
           marginRight: 18,
+          textAlign: "center",
+          lineHeight: 32,
         }}
       >
         {lineNo}
@@ -64,22 +65,21 @@ function RuleItem(props: { rule: any; lineNo: number }) {
         {/* Payload */}
         <Text
           style={{
-            fontSize: 15,
-            fontWeight: "500",
-            color: "rgb(17, 24, 39)",
-            marginBottom: 4,
+            fontSize: 16,
+            fontWeight: "400",
+            color: "rgba(0, 0, 0, 0.87)", // text.primary
           }}
         >
           {rule.payload || "-"}
         </Text>
         
         {/* Type and Proxy */}
-        <View style={{ flexDirection: "row", alignItems: "center" }}>
+        <View style={{ flexDirection: "row", alignItems: "center", marginTop: -2 }}>
           <Text
             style={{
-              fontSize: 13,
-              color: "rgb(107, 114, 128)",
-              minWidth: 140,
+              fontSize: 14,
+              color: "rgba(0, 0, 0, 0.6)", // text.secondary
+              minWidth: 120,
               marginRight: 24,
             }}
           >
@@ -87,8 +87,7 @@ function RuleItem(props: { rule: any; lineNo: number }) {
           </Text>
           <Text
             style={{
-              fontSize: 13,
-              fontWeight: "500",
+              fontSize: 14,
               color: parseColor(rule.proxy),
             }}
           >
@@ -113,83 +112,104 @@ export default function RulesPage() {
   };
   
   return (
-    <View style={{ flex: 1, backgroundColor: "rgb(249, 250, 251)" }}>
-      {/* Header */}
+    <View style={{ flex: 1, flexDirection: "column", backgroundColor: "rgb(250, 250, 250)" }}>
+      {/* Header (BasePage header) */}
       <View
         style={{
-          height: 56,
-          backgroundColor: "white",
-          borderBottomWidth: 1,
-          borderBottomColor: "rgb(229, 231, 235)",
+          flex: "0 0 58px",
+          width: "100%",
+          paddingHorizontal: 20,
           flexDirection: "row",
           alignItems: "center",
-          paddingHorizontal: 16,
-          gap: 12,
+          justifyContent: "space-between",
+          borderBottomWidth: 1,
+          borderBottomColor: "rgb(224, 224, 224)", // var(--divider-color)
+          backgroundColor: "white",
         }}
       >
         <Text
           style={{
-            fontSize: 18,
-            fontWeight: "600",
-            color: "rgb(17, 24, 39)",
-            flex: 1,
+            fontSize: 20,
+            fontWeight: "700",
+            color: "rgba(0, 0, 0, 0.87)",
           }}
         >
           Rules
         </Text>
         
-        {/* Search box */}
+        {/* Provider Button placeholder */}
         <View
           style={{
-            flex: 1,
-            maxWidth: 300,
-            height: 36,
-            backgroundColor: "rgb(249, 250, 251)",
-            borderWidth: 1,
-            borderColor: "rgb(209, 213, 219)",
-            borderRadius: 6,
             paddingHorizontal: 12,
-            flexDirection: "row",
-            alignItems: "center",
+            paddingVertical: 6,
+            backgroundColor: "rgb(25, 118, 210)",
+            borderRadius: 4,
+            cursor: "pointer",
           }}
         >
-          <Text
-            style={{
-              fontSize: 14,
-              color: "rgb(107, 114, 128)",
-              flex: 1,
-            }}
-          >
-            {searchText() || "Search rules..."}
-          </Text>
+          <Text style={{ color: "white", fontSize: 14 }}>Provider</Text>
         </View>
       </View>
       
-      {/* Rules list */}
-      <View style={{ flex: 1 }}>
-        {filteredRules().length > 0 ? (
-          filteredRules().map((rule, index) => (
-            <RuleItem rule={rule} lineNo={index + 1} />
-          ))
-        ) : (
+      {/* Content area */}
+      <View style={{ flex: 1, backgroundColor: "white" }}>
+        <View style={{ paddingHorizontal: 10, paddingVertical: 10 }}>
+          {/* Search box */}
           <View
             style={{
-              flex: 1,
+              height: 36,
+              paddingHorizontal: 10,
+              paddingVertical: 5,
+              backgroundColor: "white",
+              borderWidth: 1,
+              borderColor: "rgba(0, 0, 0, 0.23)",
+              borderRadius: 4,
+              flexDirection: "row",
               alignItems: "center",
-              justifyContent: "center",
-              paddingVertical: 60,
             }}
           >
             <Text
               style={{
                 fontSize: 16,
-                color: "rgb(156, 163, 175)",
+                color: "rgba(0, 0, 0, 0.6)",
+                flex: 1,
               }}
             >
-              No rules found
+              {searchText() || "Filter"}
+            </Text>
+            {/* Search icons placeholder */}
+            <Text style={{ fontSize: 12, color: "rgba(0, 0, 0, 0.38)" }}>
+              [Aa] [Ab] [.*]
             </Text>
           </View>
-        )}
+        </View>
+        
+        {/* Rules list */}
+        <View style={{ flex: 1 }}>
+          {filteredRules().length > 0 ? (
+            filteredRules().map((rule, index) => (
+              <RuleItem rule={rule} lineNo={index + 1} />
+            ))
+          ) : (
+            <View
+              style={{
+                flex: 1,
+                alignItems: "center",
+                justifyContent: "center",
+                paddingVertical: 60,
+              }}
+            >
+              <Text
+                style={{
+                  fontSize: 16,
+                  color: "rgba(0, 0, 0, 0.38)",
+                }}
+              >
+                No Data
+              </Text>
+            </View>
+          )}
+        </View>
       </View>
     </View>
   );

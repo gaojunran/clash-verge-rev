@@ -1,0 +1,30 @@
+#!/bin/bash
+# Script to capture Tauri UI baseline screenshots
+# Run this manually: bash nsh-ui/screenshots/capture-baseline.sh
+
+BASELINE_DIR="$(dirname "$0")/baseline-tauri"
+mkdir -p "$BASELINE_DIR"
+
+echo "Please follow these steps:"
+echo ""
+echo "1. Open Clash Verge (Tauri version)"
+echo "2. Navigate to each page and manually take a screenshot"
+echo "3. Save each screenshot to: $BASELINE_DIR/<page-name>.png"
+echo ""
+echo "Required screenshots:"
+echo "  - home.png"
+echo "  - proxies.png" 
+echo "  - profiles.png"
+echo "  - connections.png"
+echo "  - rules.png"
+echo "  - logs.png"
+echo "  - settings.png"
+echo ""
+echo "Tips:"
+echo "  - Use Cmd+Shift+4, then press Space to capture window"
+echo "  - Or use Cmd+Shift+5 for Screenshot.app"
+echo "  - Make sure the window is at default size"
+echo "  - Capture the full window including title bar"
+echo ""
+echo "After capturing all screenshots, re-run the NSH implementation."
+echo "I will analyze the screenshots and match the UI exactly."
