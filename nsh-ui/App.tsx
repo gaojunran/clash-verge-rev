@@ -3,6 +3,7 @@ import { Window } from "nsh/desktop";
 import SettingsPage from "./src/SettingsPage";
 import AboutPage from "./src/AboutPage";
 import RulesPage from "./src/RulesPage";
+import LogsPage from "./src/LogsPage";
 
 // Navigation state
 const currentPage = signal<string>("settings");
@@ -79,7 +80,7 @@ function PageRouter() {
     case "rules":
       return <RulesPage />;
     case "logs":
-      return <PlaceholderPage title="Logs" subtitle="Coming soon" />;
+      return <LogsPage />;
     default:
       return <PlaceholderPage title="404" subtitle="Page not found" />;
   }
