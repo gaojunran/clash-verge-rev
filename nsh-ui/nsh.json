@@ -1,0 +1,11 @@
+{
+  "name": "clash-verge-nsh",
+  "id": "io.github.clash-verge-rev.nsh",
+  "version": "2.6.0",
+  "build": 1,
+  "dependencies": {
+    "clash-verge-native": {
+      "path": "ext/clash-verge-native"
+    }
+  }
+}

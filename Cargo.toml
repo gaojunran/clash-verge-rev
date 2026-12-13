@@ -16,6 +16,7 @@ members = [
   "crates/clash-verge-proxy-view",
   "crates/clash-verge-profile",
   "crates/clash-verge-backup-archive",
+  "nsh-ui/ext/clash-verge-native",
 ]
 resolver = "2"
 
