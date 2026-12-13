@@ -147,3 +147,140 @@ impl VergeConfig {
         "2.6.0-nsh-poc".to_string()
     }
 }
+
+// ============================================================================
+// Log Stream
+// ============================================================================
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LogEntry {
+    #[serde(rename = "type")]
+    pub log_type: String,
+    pub payload: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub time: Option<String>,
+}
+
+enum LogStreamCommand {
+    Pause,
+    Resume,
+    Clear,
+}
+
+/// WebSocket log stream from Clash API.
+#[class]
+pub struct LogStream {
+    logs: Arc<Mutex<Vec<LogEntry>>>,
+    command_tx: Arc<Mutex<Option<mpsc::UnboundedSender<LogStreamCommand>>>>,
+    is_paused: Arc<Mutex<bool>>,
+}
+
+#[class]
+impl LogStream {
+    /// Create a new log stream.
+    pub fn new() -> Self {
+        LogStream {
+            logs: Arc::new(Mutex::new(Vec::new())),
+            command_tx: Arc::new(Mutex::new(None)),
+            is_paused: Arc::new(Mutex::new(false)),
+        }
+    }
+
+    /// Connect to the WebSocket log stream.
+    pub fn connect(&mut self, url: String) {
+        let logs = Arc::clone(&self.logs);
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        *self.command_tx.lock().unwrap() = Some(tx);
+        let is_paused = Arc::clone(&self.is_paused);
+
+        tokio::spawn(async move {
+            let ws_stream = match connect_async(&url).await {
+                Ok((stream, _)) => stream,
+                Err(e) => {
+                    eprintln!("Failed to connect to log stream: {}", e);
+                    return;
+                }
+            };
+
+            let (_, mut read) = ws_stream.split();
+
+            loop {
+                tokio::select! {
+                    Some(cmd) = rx.recv() => {
+                        match cmd {
+                            LogStreamCommand::Pause => {
+                                *is_paused.lock().unwrap() = true;
+                            }
+                            LogStreamCommand::Resume => {
+                                *is_paused.lock().unwrap() = false;
+                            }
+                            LogStreamCommand::Clear => {
+                                logs.lock().unwrap().clear();
+                            }
+                        }
+                    }
+                    msg = read.next() => {
+                        match msg {
+                            Some(Ok(Message::Text(text))) => {
+                                if *is_paused.lock().unwrap() {
+                                    continue;
+                                }
+                                if let Ok(entry) = serde_json::from_str::<LogEntry>(&text) {
+                                    let mut logs_guard = logs.lock().unwrap();
+                                    logs_guard.push(entry);
+                                    // Keep only last 1000 logs
+                                    let len = logs_guard.len();
+                                    if len > 1000 {
+                                        logs_guard.drain(0..len - 1000);
+                                    }
+                                }
+                            }
+                            Some(Err(e)) => {
+                                eprintln!("WebSocket error: {}", e);
+                                break;
+                            }
+                            None => {
+                                break;
+                            }
+                            _ => {}
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    /// Pause log reception.
+    pub fn pause(&self) {
+        if let Some(tx) = self.command_tx.lock().unwrap().as_ref() {
+            let _ = tx.send(LogStreamCommand::Pause);
+        }
+    }
+
+    /// Resume log reception.
+    pub fn resume(&self) {
+        if let Some(tx) = self.command_tx.lock().unwrap().as_ref() {
+            let _ = tx.send(LogStreamCommand::Resume);
+        }
+    }
+
+    /// Clear all logs.
+    pub fn clear(&self) {
+        if let Some(tx) = self.command_tx.lock().unwrap().as_ref() {
+            let _ = tx.send(LogStreamCommand::Clear);
+        }
+    }
+
+    /// Get logs as JSON string.
+    #[getter]
+    pub fn logs(&self) -> String {
+        let logs = self.logs.lock().unwrap();
+        serde_json::to_string(&*logs).unwrap_or_else(|_| "[]".to_string())
+    }
+
+    /// Check if paused.
+    #[getter]
+    pub fn is_paused(&self) -> bool {
+        *self.is_paused.lock().unwrap()
+    }
+}
