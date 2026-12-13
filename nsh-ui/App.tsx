@@ -1,27 +1,14 @@
-import { mount, signal, Text, View } from "nsh";
+import { mount } from "nsh";
 import { Window } from "nsh/desktop";
-import { Badge, Counter, Format } from "clash-verge-native";
+import SettingsPage from "./src/SettingsPage";
 
-// Its count lives in Rust (`ext/nsh-ui-native/src/lib.rs`).
-const counter = new Counter();
-
-function App() {
-  const count = signal(counter.count);
-  return (
-    <View
-      style={{
-        flex: 1,
-        paddingTop: "env(safe-area-inset-top)",
-        paddingRight: "env(safe-area-inset-right)",
-        paddingBottom: "env(safe-area-inset-bottom)",
-        paddingLeft: "env(safe-area-inset-left)",
-        alignItems: "center", justifyContent: "center", gap: 16,
-      }}
-    >
-      <Text class="text-foreground" style={{ fontSize: 22 }}>{count() ? `Pressed ${Format.times(count())}` : "Not pressed yet"}</Text>
-      <Badge label="Press me" onPress={() => count.set(counter.increment())} />
-    </View>
-  );
-}
-
-mount(() => <Window id="main">{App}</Window>);
+mount(() => (
+  <Window
+    id="main"
+    title="Clash Verge NSH"
+    defaultSize={{ width: 960, height: 700 }}
+    minSize={{ width: 600, height: 500 }}
+  >
+    <SettingsPage />
+  </Window>
+));

@@ -1,89 +1,144 @@
-//! The app's Rust, an nshm of its own (`nsh.json` `"dependencies"`): what
-//! `App.tsx` imports from `clash-verge-native`. Their TypeScript declarations are
-//! generated from these types into `.nsh/types/clash-verge-native.d.ts`.
+//! Clash Verge Native Module for NSH
+//!
+//! Exports Rust components, modules and classes to NSH TSX UI.
+//! TypeScript declarations are generated into `.nsh/types/clash-verge-native.d.ts`.
 
 use nsh_base::theme;
 use nsh_core::prelude::*;
+use serde::{Deserialize, Serialize};
 
-/// What the nshm exports to TSX, imported from `nsh-ui-native`.
+/// What the nshm exports to TSX, imported from `clash-verge-native`.
 #[native_module("clash-verge-native")]
 fn native(registry: &mut Registry) {
     registry
-        .register::<Badge>()
-        .module::<Format>()
-        .class::<Counter>();
+        .register::<SettingsButton>()
+        .module::<VergeConfig>()
+        .class::<ConfigStore>();
 }
 
-// A component: `<Badge label="…" onPress={…} />`. The function's doc comment
-// is the component's in TS, the fields' its props'.
-/// The props of [`Badge`].
+// ============================================================================
+// Components
+// ============================================================================
+
+/// A simple button for the PoC.
 #[derive(Debug, Clone, PartialEq, Props)]
-pub struct BadgeProps {
-    /// The text.
+pub struct SettingsButtonProps {
+    /// Button text.
     pub label: Prop<SharedString>,
 }
 
-/// The events of a [`Badge`].
 #[derive(Debug, Clone, PartialEq, Event)]
-pub enum BadgeEvent {
-    /// The badge was pressed.
+pub enum SettingsButtonEvent {
     Press,
 }
 
-/// A pill with a label; pressing it reports `onPress`.
+/// A styled button for settings.
 #[component]
-pub fn Badge(props: BadgeProps, cx: Scope<BadgeEvent>) -> impl IntoElement {
+pub fn SettingsButton(props: SettingsButtonProps, cx: Scope<SettingsButtonEvent>) -> impl IntoElement {
     view()
         .px_4()
         .py_2()
-        .rounded_full()
+        .rounded_md()
         .bg(move || theme().primary)
         .active(|s| s.bg(move || theme().primary.opacity(0.9)))
-        .on_press(move || cx.emit(BadgeEvent::Press))
+        .on_press(move || cx.emit(SettingsButtonEvent::Press))
         .child(text(props.label).text_color(move || theme().primary_foreground))
 }
 
-/// Text helpers.
-#[module]
-pub struct Format;
+// ============================================================================
+// Config Store (simplified for PoC)
+// ============================================================================
 
-// A module: `Format.times(3)`. The struct's doc comment is the module's in
-// TS (`#[module]` on it and on this block).
-#[module]
-impl Format {
-    /// "once", "twice", "3 times".
-    pub fn times(count: u32) -> String {
-        match count {
-            1 => "once".to_owned(),
-            2 => "twice".to_owned(),
-            n => format!("{n} times"),
+/// Verge configuration subset for Phase 1 PoC.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct VergeConfigData {
+    pub language: Option<String>,
+    pub theme_mode: Option<String>,
+    pub tray_event: Option<String>,
+}
+
+impl Default for VergeConfigData {
+    fn default() -> Self {
+        Self {
+            language: Some("en".to_string()),
+            theme_mode: Some("system".to_string()),
+            tray_event: Some("main_window".to_string()),
         }
     }
 }
 
-/// A count kept in Rust.
+/// A config store that holds Verge settings.
+/// 
+/// For the PoC, this is in-memory only. Phase 2+ will connect to
+/// `src-tauri/` Tauri commands or read `verge.yaml` directly.
 #[class]
-pub struct Counter {
-    count: u32,
+pub struct ConfigStore {
+    data: VergeConfigData,
 }
 
-// A class: `new Counter()`, `counter.increment()`, `counter.count`.
 #[class]
-impl Counter {
-    /// A counter at 0.
+impl ConfigStore {
+    /// Create a new config store with defaults.
     pub fn new() -> Self {
-        Counter { count: 0 }
+        ConfigStore {
+            data: VergeConfigData::default(),
+        }
     }
 
-    /// Adds one; the new count.
-    pub fn increment(&mut self) -> u32 {
-        self.count += 1;
-        self.count
-    }
-
-    /// The count.
+    /// Get the current language.
     #[getter]
-    pub fn count(&self) -> u32 {
-        self.count
+    pub fn language(&self) -> String {
+        self.data.language.clone().unwrap_or_else(|| "en".to_string())
+    }
+
+    /// Set the language.
+    #[setter]
+    pub fn set_language(&mut self, value: String) {
+        self.data.language = Some(value);
+    }
+
+    /// Get the theme mode.
+    #[getter]
+    pub fn theme_mode(&self) -> String {
+        self.data.theme_mode.clone().unwrap_or_else(|| "system".to_string())
+    }
+
+    /// Set the theme mode.
+    #[setter]
+    pub fn set_theme_mode(&mut self, value: String) {
+        self.data.theme_mode = Some(value);
+    }
+
+    /// Get the tray event.
+    #[getter]
+    pub fn tray_event(&self) -> String {
+        self.data.tray_event.clone().unwrap_or_else(|| "main_window".to_string())
+    }
+
+    /// Set the tray event.
+    #[setter]
+    pub fn set_tray_event(&mut self, value: String) {
+        self.data.tray_event = Some(value);
+    }
+
+    /// Get all settings as JSON.
+    pub fn to_json(&self) -> String {
+        serde_json::to_string(&self.data).unwrap_or_else(|_| "{}".to_string())
+    }
+}
+
+// ============================================================================
+// Module: static helpers
+// ============================================================================
+
+/// Static helpers for config operations.
+#[module]
+pub struct VergeConfig;
+
+#[module]
+impl VergeConfig {
+    /// Get the app version (placeholder).
+    pub fn version() -> String {
+        "2.6.0-nsh-poc".to_string()
     }
 }
