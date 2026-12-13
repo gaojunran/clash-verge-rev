@@ -1,5 +1,5 @@
 import { signal, Text, View } from "nsh";
-import { ConfigStore, VergeConfig } from "clash-verge-native";
+import { ConfigStore } from "clash-verge-native";
 
 const store = new ConfigStore();
 
@@ -30,113 +30,205 @@ export default function SettingsPage() {
   const language = signal(store.language);
   const themeMode = signal(store.themeMode);
   const trayEvent = signal(store.trayEvent);
+  const json = signal(store.toJson());
+
+  const updateJson = () => {
+    json.set(store.toJson());
+  };
 
   return (
     <View
-      class="flex-1"
       style={{
-        paddingTop: "env(safe-area-inset-top)",
-        paddingRight: "env(safe-area-inset-right)",
-        paddingBottom: "env(safe-area-inset-bottom)",
-        paddingLeft: "env(safe-area-inset-left)",
-        padding: 24,
+        flex: 1,
+        padding: 32,
+        backgroundColor: "rgb(249, 250, 251)",
       }}
     >
-      <Text class="text-2xl font-bold mb-6">Settings (Phase 1 PoC)</Text>
+      <Text
+        style={{
+          fontSize: 28,
+          fontWeight: "700",
+          marginBottom: 24,
+          color: "rgb(17, 24, 39)",
+        }}
+      >
+        Settings
+      </Text>
+      <Text
+        style={{
+          fontSize: 14,
+          color: "rgb(107, 114, 128)",
+          marginBottom: 32,
+        }}
+      >
+        Phase 1 PoC - Basic Configuration
+      </Text>
 
       {/* Language */}
-      <View class="mb-6">
-        <Text class="text-sm font-semibold mb-2">Language</Text>
-        <View class="flex-row gap-2">
-          {languageOptions.map((opt) => (
-            <View
-              class="px-3 py-2 rounded border cursor-pointer"
-              style={{
-                backgroundColor:
-                  language() === opt.code ? "rgb(59, 130, 246)" : "transparent",
-                borderColor: language() === opt.code ? "rgb(59, 130, 246)" : "rgb(209, 213, 219)",
-              }}
-              onPress={() => {
-                store.language = opt.code;
-                language.set(opt.code);
-              }}
-            >
-              <Text
-                class="text-sm"
+      <View style={{ marginBottom: 32 }}>
+        <Text
+          style={{
+            fontSize: 14,
+            fontWeight: "600",
+            marginBottom: 12,
+            color: "rgb(55, 65, 81)",
+          }}
+        >
+          Language
+        </Text>
+        <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+          {languageOptions.map((opt) => {
+            const isSelected = language() === opt.code;
+            return (
+              <View
                 style={{
-                  color: language() === opt.code ? "white" : "inherit",
+                  paddingHorizontal: 16,
+                  paddingVertical: 10,
+                  borderRadius: 8,
+                  borderWidth: 1.5,
+                  backgroundColor: isSelected ? "rgb(59, 130, 246)" : "white",
+                  borderColor: isSelected ? "rgb(59, 130, 246)" : "rgb(209, 213, 219)",
+                  cursor: "pointer",
+                  minWidth: 100,
+                  alignItems: "center",
+                }}
+                onPress={() => {
+                  store.language = opt.code;
+                  language.set(opt.code);
+                  updateJson();
                 }}
               >
-                {opt.label}
-              </Text>
-            </View>
-          ))}
+                <Text
+                  style={{
+                    fontSize: 14,
+                    color: isSelected ? "white" : "rgb(55, 65, 81)",
+                    fontWeight: isSelected ? "600" : "400",
+                  }}
+                >
+                  {opt.label}
+                </Text>
+              </View>
+            );
+          })}
         </View>
       </View>
 
       {/* Theme Mode */}
-      <View class="mb-6">
-        <Text class="text-sm font-semibold mb-2">Theme Mode</Text>
-        <View class="flex-row gap-2">
-          {themeModeOptions.map((opt) => (
-            <View
-              class="px-3 py-2 rounded border cursor-pointer"
-              style={{
-                backgroundColor:
-                  themeMode() === opt.value ? "rgb(59, 130, 246)" : "transparent",
-                borderColor: themeMode() === opt.value ? "rgb(59, 130, 246)" : "rgb(209, 213, 219)",
-              }}
-              onPress={() => {
-                store.themeMode = opt.value;
-                themeMode.set(opt.value);
-              }}
-            >
-              <Text
-                class="text-sm"
+      <View style={{ marginBottom: 32 }}>
+        <Text
+          style={{
+            fontSize: 14,
+            fontWeight: "600",
+            marginBottom: 12,
+            color: "rgb(55, 65, 81)",
+          }}
+        >
+          Theme Mode
+        </Text>
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          {themeModeOptions.map((opt) => {
+            const isSelected = themeMode() === opt.value;
+            return (
+              <View
                 style={{
-                  color: themeMode() === opt.value ? "white" : "inherit",
+                  paddingHorizontal: 20,
+                  paddingVertical: 10,
+                  borderRadius: 8,
+                  borderWidth: 1.5,
+                  backgroundColor: isSelected ? "rgb(59, 130, 246)" : "white",
+                  borderColor: isSelected ? "rgb(59, 130, 246)" : "rgb(209, 213, 219)",
+                  cursor: "pointer",
+                  flex: 1,
+                  alignItems: "center",
+                }}
+                onPress={() => {
+                  store.themeMode = opt.value;
+                  themeMode.set(opt.value);
+                  updateJson();
                 }}
               >
-                {opt.label}
-              </Text>
-            </View>
-          ))}
+                <Text
+                  style={{
+                    fontSize: 14,
+                    color: isSelected ? "white" : "rgb(55, 65, 81)",
+                    fontWeight: isSelected ? "600" : "400",
+                  }}
+                >
+                  {opt.label}
+                </Text>
+              </View>
+            );
+          })}
         </View>
       </View>
 
       {/* Tray Event */}
-      <View class="mb-6">
-        <Text class="text-sm font-semibold mb-2">Tray Click Event</Text>
-        <View class="flex-col gap-1">
-          {trayEventOptions.map((opt) => (
-            <View
-              class="px-3 py-2 rounded border cursor-pointer"
-              style={{
-                backgroundColor:
-                  trayEvent() === opt.value ? "rgb(59, 130, 246)" : "transparent",
-                borderColor: trayEvent() === opt.value ? "rgb(59, 130, 246)" : "rgb(209, 213, 219)",
-              }}
-              onPress={() => {
-                store.trayEvent = opt.value;
-                trayEvent.set(opt.value);
-              }}
-            >
-              <Text
-                class="text-sm"
+      <View style={{ marginBottom: 32 }}>
+        <Text
+          style={{
+            fontSize: 14,
+            fontWeight: "600",
+            marginBottom: 12,
+            color: "rgb(55, 65, 81)",
+          }}
+        >
+          Tray Click Event
+        </Text>
+        <View style={{ gap: 8 }}>
+          {trayEventOptions.map((opt) => {
+            const isSelected = trayEvent() === opt.value;
+            return (
+              <View
                 style={{
-                  color: trayEvent() === opt.value ? "white" : "inherit",
+                  paddingHorizontal: 16,
+                  paddingVertical: 12,
+                  borderRadius: 8,
+                  borderWidth: 1.5,
+                  backgroundColor: isSelected ? "rgb(59, 130, 246)" : "white",
+                  borderColor: isSelected ? "rgb(59, 130, 246)" : "rgb(209, 213, 219)",
+                  cursor: "pointer",
+                }}
+                onPress={() => {
+                  store.trayEvent = opt.value;
+                  trayEvent.set(opt.value);
+                  updateJson();
                 }}
               >
-                {opt.label}
-              </Text>
-            </View>
-          ))}
+                <Text
+                  style={{
+                    fontSize: 14,
+                    color: isSelected ? "white" : "rgb(55, 65, 81)",
+                    fontWeight: isSelected ? "600" : "400",
+                  }}
+                >
+                  {opt.label}
+                </Text>
+              </View>
+            );
+          })}
         </View>
       </View>
 
-      {/* Debug: show JSON */}
-      <View class="mt-8 p-4 bg-gray-100 rounded">
-        <Text class="text-xs font-mono">{store.toJson()}</Text>
+      {/* Debug Info */}
+      <View
+        style={{
+          marginTop: 24,
+          padding: 16,
+          backgroundColor: "rgb(243, 244, 246)",
+          borderRadius: 8,
+          borderWidth: 1,
+          borderColor: "rgb(229, 231, 235)",
+        }}
+      >
+        <Text
+          style={{
+            fontSize: 12,
+            fontFamily: "monospace",
+            color: "rgb(75, 85, 99)",
+          }}
+        >
+          {json()}
+        </Text>
       </View>
     </View>
   );
